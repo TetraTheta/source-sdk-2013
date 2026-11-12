@@ -21,6 +21,11 @@ $Configuration
 
 $Project "Server (RTBR Release)"
 {
+	$Folder "Gunmaster"
+	{
+		$File	"$SRCDIR\game\gunmaster\weapon_admin.cpp" [$MAPBASE]
+	}
+
 	$Folder "Source Files"
 	{
 		-$File	"$SRCDIR\game\shared\weapon_parse_default.cpp"

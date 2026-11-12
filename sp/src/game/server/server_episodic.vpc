@@ -21,6 +21,11 @@ $Configuration
 
 $Project "Server (Episodic)"
 {
+	$Folder "Gunmaster"
+	{
+		$File "$SRCDIR\game\gunmaster\weapon_admin.cpp" [$MAPBASE]
+	}
+
 	$Folder	"Source Files"
 	{
 		$File	"ai_eventresponse.cpp"

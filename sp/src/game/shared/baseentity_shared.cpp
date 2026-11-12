@@ -1959,14 +1959,25 @@ void CBaseEntity::FireBullets( const FireBulletsInfo_t &info )
 				CalculateBulletDamageForce( &dmgInfo, info.m_iAmmoType, vecDir, tr.endpos );
 				dmgInfo.ScaleDamageForce( info.m_flDamageForceScale );
 				dmgInfo.SetAmmoType( info.m_iAmmoType );
-				tr.m_pEnt->DispatchTraceAttack( dmgInfo, vecDir, &tr );
+#if defined( GAME_DLL ) && defined( MAPBASE )
+				// The original admin weapon pushes floor turrets directly, including from the front.
+				IPhysicsObject *pTurretPhysics = NULL;
+				if ( ( info.m_nFlags & FIRE_BULLETS_ADMIN_PRIMARY ) && FClassnameIs( tr.m_pEnt, "npc_turret_floor" ) )
+					pTurretPhysics = tr.m_pEnt->VPhysicsGetObject();
+
+				if ( pTurretPhysics )
+					pTurretPhysics->ApplyForceOffset( dmgInfo.GetDamageForce(), tr.endpos );
+				else
+#endif
+					tr.m_pEnt->DispatchTraceAttack( dmgInfo, vecDir, &tr );
 			
 				if ( ToBaseCombatCharacter( tr.m_pEnt ) )
 				{
 					flCumulativeDamage += dmgInfo.GetDamage();
 				}
 
-				if ( bStartedInWater || !bHitWater || (info.m_nFlags & FIRE_BULLETS_ALLOW_WATER_SURFACE_IMPACTS) )
+				if ( !( info.m_nFlags & FIRE_BULLETS_NO_IMPACT_EFFECTS ) &&
+					( bStartedInWater || !bHitWater || (info.m_nFlags & FIRE_BULLETS_ALLOW_WATER_SURFACE_IMPACTS) ) )
 				{
 					if ( bDoServerEffects == true )
 					{
@@ -1977,7 +1988,7 @@ void CBaseEntity::FireBullets( const FireBulletsInfo_t &info )
 						bDoImpacts = true;
 					}
 				}
-				else
+				else if ( !( info.m_nFlags & FIRE_BULLETS_NO_IMPACT_EFFECTS ) )
 				{
 					// We may not impact, but we DO need to affect ragdolls on the client
 					CEffectData data;
@@ -2037,13 +2048,22 @@ void CBaseEntity::FireBullets( const FireBulletsInfo_t &info )
 				QAngle vecMuzzleAngles;
 				CBaseCombatCharacter *pBCC = MyCombatCharacterPointer();
 				//DevMsg("Entity: %s \n", this->GetClassname());
+				const bool airboatTracer = ( info.m_nFlags & FIRE_BULLETS_AIRBOAT_TRACER ) != 0;
 
-				if (pBCC != NULL)
+				if ( info.m_pTracerWeapon && info.m_iTracerAttachment > 0 )
+				{
+					UTIL_Tracer( vecTracerSrc, Tracer.endpos, info.m_pTracerWeapon->entindex(), info.m_iTracerAttachment,
+						0.0f, !airboatTracer, airboatTracer ? "AirboatGunTracer" : GetTracerType() );
+				}
+				else if ( airboatTracer )
+				{
+					UTIL_Tracer( vecTracerSrc, Tracer.endpos, entindex(), TRACER_DONT_USE_ATTACHMENT, 0.0f, false, "AirboatGunTracer" );
+				}
+				else if ( pBCC != NULL )
 				{
 					//DevMsg("Character: %s \n", pBCC->GetDebugName());
 					VectorAngles(Vector(Tracer.startpos - Tracer.endpos), vecMuzzleAngles);
 					//vecMuzzleAngles = QAngle(vecMuzzleAngles.x * -1, vecMuzzleAngles.y * -1, vecMuzzleAngles.z * -1);
-
 					CBaseCombatWeapon* weaponActive = pBCC->GetActiveWeapon();
 					if (weaponActive != NULL) {
 						//DevMsg("Ammo Type: %i \n", weaponActive->GetPrimaryAmmoType());
@@ -2083,7 +2103,7 @@ void CBaseEntity::FireBullets( const FireBulletsInfo_t &info )
 							DispatchParticleEffect("weapon_tracer_generic", vecTracerSrc, vecTracerDest, vecMuzzleAngles);
 							break;
 						}
-					}
+				}
 					else if (FClassnameIs(pBCC, "npc_turret_floor") || FClassnameIs(pBCC, "npc_turret_ceiling") || FClassnameIs(pBCC, "npc_turret_ground")) {
 						DispatchParticleEffect("weapon_tracer_pulse", vecTracerSrc, vecTracerDest, vecMuzzleAngles);
 					}
