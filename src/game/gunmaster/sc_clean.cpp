@@ -209,7 +209,9 @@ public:
       m_hint->KeyValue( "message", m_message );
       m_hint->AcceptInput( "ShowHudHint", player, this, variant_t(), 0 );
       CSingleUserRecipientFilter filter( player );
-      EmitSound( filter, player->entindex(), "UI/buttonclick.wav" );
+      filter.MakeReliable();
+      UserMessageBegin( filter, "SCMenuClick" );
+      MessageEnd();
       m_showPending = false;
       SetNextThink( gpGlobals->curtime + 3.0f );
     }
