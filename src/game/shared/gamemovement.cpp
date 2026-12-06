@@ -4299,6 +4299,12 @@ void CGameMovement::HandleDuckingSpeedCrop( void )
 	if ( !( m_iSpeedCropped & SPEED_CROPPED_DUCK ) && ( player->GetFlags() & FL_DUCKING ) && ( player->GetGroundEntity() != NULL ) )
 	{
 		float frac = 0.33333333f;
+#if defined( HL2_DLL ) || defined( HL2_CLIENT_DLL )
+		if ( static_cast<CHLMoveData *>( mv )->m_bIsSprinting && player->MaxSpeed() > 0.0f )
+		{
+			frac = MAX( 0.0f, 1.0f - hl2_normspeed.GetFloat() * ( 1.0f - frac ) / player->MaxSpeed() );
+		}
+#endif
 		mv->m_flForwardMove	*= frac;
 		mv->m_flSideMove	*= frac;
 		mv->m_flUpMove		*= frac;
