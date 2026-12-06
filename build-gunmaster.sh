@@ -36,19 +36,21 @@ assert_clean() {
   [[ -z "$changes" ]] || fail "Working tree changed; commit or preserve your files before continuing:"$'\n'"$changes"
 }
 
-clean_sp() {
-  local target links
+clean_generated_source() {
+  local directory target links
   [[ $(git branch --show-current) == main ]] || return 1
-  [[ -z $(git ls-files -- sp) ]] || return 1
-  [[ ! -L "$ROOT/sp" ]] || return 1
-  [[ ! -e "$ROOT/sp" ]] && return 0
-  [[ -d "$ROOT/sp" ]] || return 1
-  target=$(realpath -e -- "$ROOT/sp") || return $?
-  [[ "$target" == "$(realpath -e -- "$ROOT")/sp" ]] || return 1
-  # Git for Windows exposes both junctions and symbolic links as find's type l.
-  links=$(find -P "$target" -type l -print -quit) || return $?
-  [[ -z "$links" ]] || return 1
-  rm -rf -- "$target"
+  for directory in sp src game; do
+    [[ -z $(git ls-files -- "$directory") ]] || return 1
+    [[ ! -L "$ROOT/$directory" ]] || return 1
+    [[ ! -e "$ROOT/$directory" ]] && continue
+    [[ -d "$ROOT/$directory" ]] || return 1
+    target=$(realpath -e -- "$ROOT/$directory") || return $?
+    [[ "$target" == "$(realpath -e -- "$ROOT")/$directory" ]] || return 1
+    # Git for Windows exposes both junctions and symbolic links as find's type l.
+    links=$(find -P "$target" -type l -print -quit) || return $?
+    [[ -z "$links" ]] || return 1
+    rm -rf -- "$target" || return $?
+  done
 }
 
 discard_build_changes() {
@@ -62,11 +64,11 @@ finish() {
   set +e
   cd "$ROOT"
   if [[ ${OWN_SP:-0} == 1 ]]; then
-    discard_build_changes && git switch --no-overwrite-ignore main && clean_sp
+    discard_build_changes && git switch --no-overwrite-ignore main && clean_generated_source
     cleanup_result=$?
   fi
   if (( cleanup_result != 0 )); then
-    error 'Recovery incomplete: preserve changes, switch to main, and inspect sp before removing it.'
+    error 'Recovery incomplete: preserve changes, switch to main, and inspect sp, src, and game before removing them.'
     result=1
   fi
   if [[ ${LOCKED:-0} == 1 ]]; then
@@ -131,18 +133,18 @@ copy_variant() {
   local -a dlls=(client.dll server.dll)
   [[ "$BRANCH" == gm/ez2 ]] || dlls+=(game_shader_dx9.dll)
   for dll in "${dlls[@]}"; do
-    check_dll "$ROOT/sp/game/$source/bin/$dll" || return $?
+    check_dll "$GAME_ROOT/$source/bin/$dll" || return $?
   done
   mkdir -p "$destination" || return $?
   for dll in "${dlls[@]}"; do
-    expected=$(sha256sum "$ROOT/sp/game/$source/bin/$dll" | cut -d ' ' -f 1) || return $?
-    cp -- "$ROOT/sp/game/$source/bin/$dll" "$destination/$dll" || return $?
+    expected=$(sha256sum "$GAME_ROOT/$source/bin/$dll" | cut -d ' ' -f 1) || return $?
+    cp -- "$GAME_ROOT/$source/bin/$dll" "$destination/$dll" || return $?
     COPIED+="  $destination/$dll"$'\n'
     actual=$(sha256sum "$destination/$dll" | cut -d ' ' -f 1) || return $?
     [[ "$expected" == "$actual" ]] || fail "Copy verification failed: $destination/$dll"
     printf 'SHA256 %s  %s\n' "$actual" "$destination/$dll"
   done
-  local config="$ROOT/sp/game/$source/scripts/sc_clean.txt" config_destination="${destination%/bin}/scripts/sc_clean.txt"
+  local config="$GAME_ROOT/$source/scripts/sc_clean.txt" config_destination="${destination%/bin}/scripts/sc_clean.txt"
   [[ -f "$config" ]] || fail "Missing clean configuration: $config"
   # Keep user-edited cleanup patterns on subsequent builds.
   if [[ ! -e "$config_destination" ]]; then
@@ -172,9 +174,11 @@ main() {
   LOCKED=1
   [[ $(git branch --show-current) == main ]] || fail 'Start on main.'
   assert_clean
-  [[ ! -e sp && ! -L sp ]] || fail 'Existing sp directory: inspect and remove it manually first.'
-  local branch
-  for branch in gm/ez2 gm/mapbase gm/maplabs gm/rtsl; do
+  for directory in sp src game; do
+    [[ ! -e "$directory" && ! -L "$directory" ]] || fail "Existing $directory directory: inspect and remove it manually first."
+  done
+  local branch directory SOURCE_ROOT GAME_ROOT
+  for branch in gm/ez2 gm/mapbase gm/maplabs gm/rtsl gm/source-sdk-2013-sp; do
     git show-ref --verify --quiet "refs/heads/$branch" || fail "Missing local branch: $branch"
   done
   local vswhere='/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe' installation
@@ -199,17 +203,34 @@ main() {
   # Strip our ANSI colors only from the log; preserve terminal output.
   exec > >(tee -i >(sed -u $'s/\033\\[[0-9;]*m//g' >> "$LOG")) 2>&1
   local -a games
-  for BRANCH in gm/ez2 gm/mapbase gm/maplabs gm/rtsl; do
+  for BRANCH in gm/ez2 gm/mapbase gm/maplabs gm/rtsl gm/source-sdk-2013-sp; do
     stage checkout
     assert_clean
     git switch --no-overwrite-ignore "$BRANCH"
     OWN_SP=1
-    cd "$ROOT/sp/src"
     case "$BRANCH" in
-      gm/ez2) games=(/ez2) ;;
-      gm/mapbase) games=(/hl2 /episodic) ;;
-      *) games=(/episodic) ;;
+      gm/ez2)
+        SOURCE_ROOT="$ROOT/sp/src"
+        GAME_ROOT="$ROOT/sp/game"
+        games=(/ez2)
+        ;;
+      gm/mapbase)
+        SOURCE_ROOT="$ROOT/sp/src"
+        GAME_ROOT="$ROOT/sp/game"
+        games=(/hl2 /episodic)
+        ;;
+      gm/source-sdk-2013-sp)
+        SOURCE_ROOT="$ROOT/src"
+        GAME_ROOT="$ROOT/game"
+        games=(/hl2 /episodic)
+        ;;
+      *)
+        SOURCE_ROOT="$ROOT/sp/src"
+        GAME_ROOT="$ROOT/sp/game"
+        games=(/episodic)
+        ;;
     esac
+    cd "$SOURCE_ROOT"
     stage VPC
     native ./devtools/bin/vpc.exe "${games[@]}" +everything /mksln everything.sln
     [[ -s everything.sln ]] || fail 'VPC did not generate everything.sln.'
@@ -235,6 +256,7 @@ main() {
       gm/mapbase) build_variant HL2; build_variant Episodic ;;
       gm/maplabs) build_variant Episodic ;;
       gm/rtsl) build_variant 'Episodic, RTSL' ;;
+      gm/source-sdk-2013-sp) build_variant HL2; build_variant Episodic ;;
     esac
     stage copy
     case "$BRANCH" in
@@ -242,20 +264,24 @@ main() {
       gm/mapbase)
         local dll
         for dll in client.dll server.dll game_shader_dx9.dll; do
-          check_dll "$ROOT/sp/game/mod_hl2/bin/$dll"
-          check_dll "$ROOT/sp/game/mod_episodic/bin/$dll"
+          check_dll "$GAME_ROOT/mod_hl2/bin/$dll"
+          check_dll "$GAME_ROOT/mod_episodic/bin/$dll"
         done
         copy_variant mod_hl2 /e/GunMaster/mapbase/hl2/bin
         copy_variant mod_episodic /e/GunMaster/mapbase/episodic/bin
         ;;
       gm/maplabs) copy_variant mod_episodic /e/GunMaster/maplabs/bin ;;
       gm/rtsl) copy_variant mod_episodic /e/GunMaster/rtsl/bin ;;
+      gm/source-sdk-2013-sp)
+        copy_variant mod_hl2 /e/GunMaster/source-sdk-2013-sp/hl2/bin
+        copy_variant mod_episodic /e/GunMaster/source-sdk-2013-sp/episodic/bin
+        ;;
     esac
     stage cleanup
     cd "$ROOT"
     discard_build_changes
     git switch --no-overwrite-ignore main
-    clean_sp
+    clean_generated_source
     OWN_SP=0
   done
   stage complete

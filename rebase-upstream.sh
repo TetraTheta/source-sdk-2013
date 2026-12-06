@@ -18,14 +18,13 @@ COLOR_STEPS=0
 cd "$(git rev-parse --show-toplevel)"
 
 run_rebase() {
-  declare -A MAP
-  MAP["gm/ez2"]="upstream/ez2"
-  MAP["gm/mapbase"]="upstream/mapbase"
-  MAP["gm/maplabs"]="upstream/maplabs"
-  MAP["gm/rtsl"]="upstream/maplabs"
+  local index gbranch upstream
+  local -a GMBRANCHES=(gm/ez2 gm/mapbase gm/maplabs gm/rtsl gm/source-sdk-2013-sp)
+  local -a UPSTREAMS=(upstream/ez2 upstream/mapbase upstream/maplabs upstream/maplabs upstream/source-sdk-2013-sp)
 
-  for gbranch in "${!MAP[@]}"; do
-    upstream="${MAP[$gbranch]}"
+  for index in "${!GMBRANCHES[@]}"; do
+    gbranch="${GMBRANCHES[$index]}"
+    upstream="${UPSTREAMS[$index]}"
 
     if ! git show-ref --verify --quiet "refs/heads/$upstream"; then
       echo "Upstream branch '$upstream' not found locally. Run fetch-upstream.sh first."
