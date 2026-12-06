@@ -138,6 +138,11 @@ void ConnectHaptics(CreateInterfaceFn appFactory)
 	HookHapticMessages();
 }
 
+#if _MSC_VER >= 1925
+// The haptics interface is supplied by a module and intentionally has no virtual destructor.
+#pragma warning (disable: 5205)
+#endif
+
 void DisconnectHaptics()
 {
 	haptics->ShutdownHaptics();

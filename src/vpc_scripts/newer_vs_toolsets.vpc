@@ -1,0 +1,2 @@
+// Keep this toggle in an included file so VPC detects projects as stale when it changes.
+$Conditional VS2022 "1" // Use the VS 2022 (v143) toolset by default

@@ -48,6 +48,11 @@ ConVar xc_uncrouch_on_jump( "xc_uncrouch_on_jump", "1", FCVAR_ARCHIVE, "Uncrouch
 
 #if defined( HL2_DLL ) || defined( HL2_CLIENT_DLL )
 ConVar player_limit_jump_speed( "player_limit_jump_speed", "1", FCVAR_REPLICATED );
+#if defined( HL2_DLL )
+extern ConVar hl2_normspeed;
+#else
+ConVar hl2_normspeed( "hl2_normspeed", "190", FCVAR_REPLICATED );
+#endif
 #endif
 
 // option_duck_method is a carrier convar. Its sole purpose is to serve an easy-to-flip
