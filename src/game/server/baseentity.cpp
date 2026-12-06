@@ -1328,7 +1328,14 @@ void CBaseEntity::Activate( void )
 	// Get a handle to my damage filter entity if there is one.
 	if ( m_iszDamageFilterName != NULL_STRING )
 	{
-		m_hDamageFilter = gEntList.FindEntityByName( NULL, m_iszDamageFilterName );
+		CBaseEntity *pEntity = gEntList.FindEntityByName( NULL, m_iszDamageFilterName );
+		m_hDamageFilter = dynamic_cast<CBaseFilter *>( pEntity );
+		if ( pEntity && !m_hDamageFilter.Get() )
+		{
+			Warning( "Invalid damage filter '%s' on %s (%s); reference cleared.\n",
+				STRING( m_iszDamageFilterName ), GetClassname(), GetDebugName() );
+			m_iszDamageFilterName = NULL_STRING;
+		}
 	}
 
 	// Add any non-null context strings to our context vector
@@ -2958,13 +2965,25 @@ TraceAttack
 //-----------------------------------------------------------------------------
 // Purpose: Returns whether a damage info can damage this entity.
 //-----------------------------------------------------------------------------
+CBaseFilter *CBaseEntity::GetDamageFilter()
+{
+	CBaseEntity *pEntity = m_hDamageFilter.Get();
+	CBaseFilter *pFilter = dynamic_cast<CBaseFilter *>( pEntity );
+	if ( pEntity && !pFilter )
+	{
+		Warning( "Invalid damage filter '%s' on %s (%s); reference cleared.\n",
+			STRING( m_iszDamageFilterName ), GetClassname(), GetDebugName() );
+		m_hDamageFilter = NULL;
+		m_iszDamageFilterName = NULL_STRING;
+	}
+	return pFilter;
+}
+
 bool CBaseEntity::PassesDamageFilter( const CTakeDamageInfo &info )
 {
-	if (m_hDamageFilter)
-	{
-		CBaseFilter *pFilter = (CBaseFilter *)(m_hDamageFilter.Get());
-		return pFilter->PassesDamageFilter(info);
-	}
+	CBaseFilter *pFilter = GetDamageFilter();
+	if ( pFilter )
+		return pFilter->PassesDamageFilter( info );
 
 	return true;
 }
@@ -3963,7 +3982,9 @@ bool CBaseEntity::AcceptInput( const char *szInputName, CBaseEntity *pActivator,
 		}
 	}
 
-	DevMsg( 2, "unhandled input: (%s) -> (%s,%s)\n", szInputName, STRING(m_iClassname), GetDebugName()/*,", from (%s,%s)" STRING(pCaller->m_iClassname), STRING(pCaller->m_iName)*/ );
+	Warning( "unhandled input: (%s) -> (%s,%s), from (%s,%s); input not found\n",
+		szInputName, STRING(m_iClassname), GetDebugName(),
+		pCaller ? pCaller->GetClassname() : "<null>", pCaller ? pCaller->GetDebugName() : "<null>" );
 	return false;
 }
 
@@ -4060,16 +4081,23 @@ void CBaseEntity::InputDisableDamageForces( inputdata_t &inputdata )
 //-----------------------------------------------------------------------------
 void CBaseEntity::InputSetDamageFilter( inputdata_t &inputdata )
 {
-	// Get a handle to my damage filter entity if there is one.
-	m_iszDamageFilterName = inputdata.value.StringID();
-	if ( m_iszDamageFilterName != NULL_STRING )
+	string_t name = inputdata.value.StringID();
+	CBaseFilter *pFilter = NULL;
+	if ( name != NULL_STRING && STRING( name )[0] != '\0' )
 	{
-		m_hDamageFilter = gEntList.FindEntityByName( NULL, m_iszDamageFilterName );
+		CBaseEntity *pEntity = gEntList.FindEntityByName( NULL, name );
+		pFilter = dynamic_cast<CBaseFilter *>( pEntity );
+		if ( !pFilter )
+		{
+			Warning( "Invalid damage filter '%s' on %s (%s); current reference unchanged.\n",
+				STRING( name ), GetClassname(), GetDebugName() );
+			return;
+		}
 	}
-	else
-	{
-		m_hDamageFilter = NULL;
-	}
+	else name = NULL_STRING;
+
+	m_iszDamageFilterName = name;
+	m_hDamageFilter = pFilter;
 }
 
 //-----------------------------------------------------------------------------

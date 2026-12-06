@@ -3787,11 +3787,9 @@ void CLogicPlayerProxy::Activate( void )
 
 bool CLogicPlayerProxy::PassesDamageFilter( const CTakeDamageInfo &info )
 {
-	if (m_hDamageFilter)
-	{
-		CBaseFilter *pFilter = (CBaseFilter *)(m_hDamageFilter.Get());
-		return pFilter->PassesDamageFilter(info);
-	}
+	CBaseFilter *pFilter = GetDamageFilter();
+	if ( pFilter )
+		return pFilter->PassesDamageFilter( info );
 
 	return true;
 }
