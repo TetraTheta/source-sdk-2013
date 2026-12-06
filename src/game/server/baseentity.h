@@ -62,6 +62,7 @@ class IRestore;
 class CBaseEntity;
 class CEntityMapData;
 class CBaseCombatWeapon;
+class CBaseFilter;
 class IPhysicsObject;
 class IPhysicsShadowController;
 class CBaseCombatCharacter;
@@ -890,6 +891,7 @@ public:
 
 	// Call this to do a TraceAttack on an entity, performs filtering. Don't call TraceAttack() directly except when chaining up to base class
 	void			DispatchTraceAttack( const CTakeDamageInfo &info, const Vector &vecDir, trace_t *ptr, CDmgAccumulator *pAccumulator = NULL );
+	CBaseFilter *GetDamageFilter();
 	virtual bool	PassesDamageFilter( const CTakeDamageInfo &info );
 
 
