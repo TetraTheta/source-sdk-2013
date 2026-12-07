@@ -24,6 +24,9 @@
 #include "rumble_shared.h"
 #include "gamestats.h"
 #include "decals.h"
+#include "func_break.h"
+#include "func_breakablesurf.h"
+#include "ammodef.h"
 
 #ifdef PORTAL
 	#include "portal_util_shared.h"
@@ -198,6 +201,10 @@ void CCrossbowBolt::Precache( void )
 //-----------------------------------------------------------------------------
 void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 {
+	// NULL check
+	if ( !pOther )
+		return;
+
 	if ( pOther->IsSolidFlagSet(FSOLID_VOLUME_CONTENTS | FSOLID_TRIGGER) )
 	{
 		// Some NPCs are triggers that can take damage (like antlion grubs). We should hit them.
@@ -253,8 +260,18 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 
 		//Adrian: keep going through the glass.
 		if ( pOther->GetCollisionGroup() == COLLISION_GROUP_BREAKABLE_GLASS )
-			 return;
+			return;
 
+		// Allow Crossbow Bolt go through glass(func_breakable)
+		// TODO: handle func_breakable_surf or matWeb too
+		if ( FClassnameIs( pOther, "func_breakable" ) )
+		{
+			CBreakable* pOtherEntity = static_cast<CBreakable*>( pOther );
+			if ( pOtherEntity && pOtherEntity->GetMaterialType() == matGlass )
+				return;
+		}
+		// NOTE: even if the func_breakable has larger health than Bolt damage, the Bolt will penetrate the func_breakable!
+		
 		if ( !pOther->IsAlive() )
 		{
 			// We killed it! 
