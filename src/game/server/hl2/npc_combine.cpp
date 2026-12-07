@@ -284,6 +284,7 @@ void CNPC_Combine::Precache()
 	PrecacheScriptSound( "NPC_Combine.GrenadeLaunch" );
 	PrecacheScriptSound( "NPC_Combine.WeaponBash" );
 	PrecacheScriptSound( "Weapon_CombineGuard.Special1" );
+	PrecacheScriptSound( "Weapon_SMG1.Double" ); // SMG1 Alt-Fire sound
 
 	BaseClass::Precache();
 }
@@ -372,6 +373,7 @@ bool CNPC_Combine::CreateBehaviors()
 //-----------------------------------------------------------------------------
 void CNPC_Combine::PostNPCInit()
 {
+	/*
 	if( IsElite() )
 	{
 		// Give a warning if a Combine Soldier is equipped with anything other than
@@ -381,6 +383,7 @@ void CNPC_Combine::PostNPCInit()
 			DevWarning("**Combine Elite Soldier MUST be equipped with AR2\n");
 		}
 	}
+	*/
 
 	BaseClass::PostNPCInit();
 }
@@ -2325,6 +2328,7 @@ void CNPC_Combine::HandleAnimEvent( animevent_t *pEvent )
 		}
 		else if ( pEvent->event == COMBINE_AE_ALTFIRE )
 		{
+			/*
 			if( IsElite() )
 			{
 				animevent_t fakeEvent;
@@ -2344,6 +2348,21 @@ void CNPC_Combine::HandleAnimEvent( animevent_t *pEvent )
 				// preserve the legacy behavior while making it possible for a designer to prevent
 				// elites from shooting combine balls by setting grenades to '0' in hammer. (sjb) EP2_OUTLAND_10
 				// m_iNumGrenades--;
+			}
+			*/
+
+			// We want to use different sounds depending on the weapon
+			if ( FClassnameIs( GetActiveWeapon(), "weapon_ar2" ) )
+			{
+				EmitSound( "Weapon_CombineGuard.Special1" );
+			}
+			else if ( FClassnameIs( GetActiveWeapon(), "weapon_smg1" ) )
+			{
+				EmitSound( "Weapon_SMG1.Double" );
+			}
+			else
+			{
+				EmitSound( "Weapon_CombineGuard.Special1" ); // We let this play by default
 			}
 
 			handledEvent = true;
