@@ -1354,10 +1354,7 @@ void CNPC_Barnacle::InputDropTongue( inputdata_t &inputdata )
 //-----------------------------------------------------------------------------
 void CNPC_Barnacle::AttachTongueToTarget( CBaseEntity *pTouchEnt, Vector vecGrabPos )
 {
-
-#if HL2_EPISODIC
-	m_OnGrab.Set( pTouchEnt, this, this );
-#endif
+	const Vector vecOriginalOrigin = pTouchEnt->GetAbsOrigin();
 
 	// Reset this valricue each time we attach prey. If it needs to be reduced, code below will do so.
 	m_flBarnaclePullSpeed = BARNACLE_PULL_SPEED;
@@ -1495,16 +1492,35 @@ You can use this stanza to try to counterplace the constraint on the player's he
 		m_hTongueTip->m_pSpring->SetSpringConstant( BARNACLE_TONGUE_SPRING_CONSTANT_LIFTING );
 		UpdateTongue();
 
+#if HL2_EPISODIC
+		m_OnGrab.Set( pTouchEnt, this, this );
+#endif
+
 		return;
 	}
 
 	// NPC case...
+	if ( !m_hTongueTip || !m_hTongueTip->VPhysicsGetObject() )
+	{
+		pTouchEnt->SetAbsOrigin( vecOriginalOrigin );
+		LostPrey( false );
+		return;
+	}
+
 	pAnimating->InvalidateBoneCache();
 
 	// Make a ragdoll for the guy, and hide him.
 	pTouchEnt->AddSolidFlags( FSOLID_NOT_SOLID );
 
-  	m_hRagdoll = AttachRagdollToTongue( pAnimating );
+	m_hRagdoll = AttachRagdollToTongue( pAnimating );
+	if ( !m_hRagdoll )
+	{
+		pTouchEnt->RemoveSolidFlags( FSOLID_NOT_SOLID );
+		pTouchEnt->SetAbsOrigin( vecOriginalOrigin );
+		LostPrey( false );
+		return;
+	}
+
 	m_hRagdoll->SetDamageEntity( pAnimating );
 
 	// Make it try to blend out of ragdoll on the client on deletion
@@ -1514,6 +1530,16 @@ You can use this stanza to try to counterplace the constraint on the player's he
 	// Apply the target's current velocity to each of the ragdoll's bones
 	Vector vecVelocity = pAnimating->GetGroundSpeedVelocity() * 0.5;
 	ragdoll_t *pRagdoll = m_hRagdoll->GetRagdoll();
+	if ( !pRagdoll->pGroup )
+	{
+		m_hRagdoll->SetDamageEntity( NULL );
+		UTIL_Remove( m_hRagdoll );
+		m_hRagdoll = NULL;
+		pTouchEnt->RemoveSolidFlags( FSOLID_NOT_SOLID );
+		pTouchEnt->SetAbsOrigin( vecOriginalOrigin );
+		LostPrey( false );
+		return;
+	}
 	
 	// barnacle might let go if ragdoll is separated - so increase the separation checking a bit
 	constraint_groupparams_t params;
@@ -1541,6 +1567,10 @@ You can use this stanza to try to counterplace the constraint on the player's he
 
 	// Store off the current bone matrix so we have it next frame
 	pAnimating->SetupBones( m_pRagdollBones, BONE_USED_BY_ANYTHING );
+
+#if HL2_EPISODIC
+	m_OnGrab.Set( pTouchEnt, this, this );
+#endif
 }
 
 
@@ -1657,6 +1687,14 @@ void CNPC_Barnacle::BitePrey( void )
 	{
 		if ( m_hRagdoll )
 		{
+			if ( FClassnameIs( pVictim, "npc_poisonzombie" ) )
+			{
+				for ( int iBodygroup = 0; iBodygroup < pVictim->GetNumBodyGroups(); ++iBodygroup )
+				{
+					m_hRagdoll->SetBodygroup( iBodygroup, pVictim->GetBodygroup( iBodygroup ) );
+				}
+			}
+
 			m_hRagdoll->SetBodygroup( ZOMBIE_BODYGROUP_HEADCRAB, false );
 			DetachAttachedRagdoll( m_hRagdoll );
 			m_hLastSpitEnemy = m_hRagdoll.Get();
@@ -2211,6 +2249,9 @@ bool CNPC_Barnacle::IsPoisonous( CBaseEntity *pVictim )
 		return true;
 
 	if ( FClassnameIs(pVictim,"npc_headcrab_black") )
+		return true;
+
+	if ( FClassnameIs(pVictim,"npc_poisonzombie") )
 		return true;
 
 	if ( FClassnameIs(pVictim,"npc_antlion") &&
