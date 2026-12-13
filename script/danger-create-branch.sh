@@ -4,6 +4,7 @@ set -euo pipefail
 step() {
   if [[ ${COLOR_STEPS:-0} == 1 ]]; then
     printf '\033[36m%s\033[0m\n' "$*"
+    printf '\033]2;%s\007' "$*"
   else
     printf '%s\n' "$*"
   fi
