@@ -57,6 +57,8 @@ MAPBASE_REMOTE_NAME="remote-mapbase"
 MAPBASE_REMOTE_URL="https://github.com/mapbase-source/source-sdk-2013.git"
 MAPLABS_REMOTE_NAME="remote-maplabs"
 MAPLABS_REMOTE_URL="https://github.com/map-labs-source/Map-Labs.git"
+RTBR_REMOTE_NAME="remote-rtbr"
+RTBR_REMOTE_URL="https://github.com/rtbr-opensource/rtbr-open-source.git"
 SOURCE_SDK_SP_REMOTE_NAME="remote-source-sdk-2013-sp"
 SOURCE_SDK_SP_REMOTE_URL="https://github.com/ValveSoftware/source-sdk-2013.git"
 
@@ -78,6 +80,12 @@ else
   git remote add "$MAPLABS_REMOTE_NAME" "$MAPLABS_REMOTE_URL"
 fi
 
+if git remote get-url "$RTBR_REMOTE_NAME" >/dev/null 2>&1; then
+  git remote set-url "$RTBR_REMOTE_NAME" "$RTBR_REMOTE_URL"
+else
+  git remote add "$RTBR_REMOTE_NAME" "$RTBR_REMOTE_URL"
+fi
+
 if git remote get-url "$SOURCE_SDK_SP_REMOTE_NAME" >/dev/null 2>&1; then
   git remote set-url "$SOURCE_SDK_SP_REMOTE_NAME" "$SOURCE_SDK_SP_REMOTE_URL"
 else
@@ -90,6 +98,8 @@ step "Cloning 'upstream/mapbase'..."
 git fetch --no-tags "$MAPBASE_REMOTE_NAME" +refs/heads/master:refs/heads/upstream/mapbase
 step "Cloning 'upstream/maplabs'..."
 git fetch --no-tags "$MAPLABS_REMOTE_NAME" +refs/heads/master:refs/heads/upstream/maplabs
+step "Cloning 'upstream/rtbr'..."
+git fetch --no-tags "$RTBR_REMOTE_NAME" +refs/heads/stable:refs/heads/upstream/rtbr
 step "Cloning 'upstream/source-sdk-2013-sp'..."
 git fetch --no-tags "$SOURCE_SDK_SP_REMOTE_NAME" +refs/heads/singleplayer:refs/heads/upstream/source-sdk-2013-sp
 
@@ -116,6 +126,14 @@ if git show-ref --verify --quiet refs/heads/upstream/maplabs; then
   git branch --force gm/maplabs upstream/maplabs
 else
   echo "'upstream/maplabs' does not exist locally. aborting."
+  exit 2
+fi
+
+step "Creating 'gm/rtbr' from 'upstream/rtbr'..."
+if git show-ref --verify --quiet refs/heads/upstream/rtbr; then
+  git branch --force gm/rtbr upstream/rtbr
+else
+  echo "'upstream/rtbr' does not exist locally. aborting."
   exit 2
 fi
 

@@ -68,14 +68,14 @@ finish() {
     discard_build_changes && git switch --no-overwrite-ignore main && clean_generated_source
     cleanup_result=$?
   fi
-  if (( cleanup_result != 0 )); then
+  if ((cleanup_result != 0)); then
     error 'Recovery incomplete: preserve changes, switch to main, and inspect sp, src, and game before removing them.'
     result=1
   fi
   if [[ ${LOCKED:-0} == 1 ]]; then
     rmdir "$LOCK_DIR"
   fi
-  if (( result != 0 )); then
+  if ((result != 0)); then
     error "Result: $result | branch: ${BRANCH:-preflight} | stage: ${STAGE:-preflight}"
   else
     printf '\nResult: %s | branch: %s | stage: %s\n' "$result" "${BRANCH:-preflight}" "${STAGE:-preflight}"
@@ -97,13 +97,13 @@ check_dll() {
   local size offset flags
   [[ -s "$1" ]] || fail "Missing DLL: $1"
   size=$(stat -c %s -- "$1") || return $?
-  (( size >= 88 )) || fail "Truncated DLL: $1"
+  ((size >= 88)) || fail "Truncated DLL: $1"
   [[ $(od -An -tx1 -N2 -- "$1" | tr -d '[:space:]') == 4d5a ]] || fail "Invalid DOS header: $1"
   offset=$(od --endian=little -An -tu4 -j60 -N4 -- "$1") || return $?
-  (( offset >= 64 && offset <= size - 24 )) || fail "Invalid PE offset: $1"
+  ((offset >= 64 && offset <= size - 24)) || fail "Invalid PE offset: $1"
   [[ $(od -An -tx1 -j "$offset" -N6 -- "$1" | tr -d '[:space:]') == 504500004c01 ]] || fail "Expected x86 PE: $1"
   flags=$(od --endian=little -An -tu2 -j "$((offset + 22))" -N2 -- "$1") || return $?
-  (( flags & 0x2000 )) || fail "Expected DLL flag: $1"
+  ((flags & 0x2000)) || fail "Expected DLL flag: $1"
 }
 
 build_variant() {
@@ -120,9 +120,9 @@ build_variant() {
     stage "Check settings: $name (solution platform: $SOLUTION_PLATFORM)"
     properties=$(native "$MSBUILD" "$project" -nologo '-property:Configuration=Release;Platform=Win32;PlatformToolset=v143' -getProperty:PlatformToolset,WindowsTargetPlatformVersion,VCToolsVersion) || return $?
     printf '%s\n' "$properties"
-    grep -Eq '"PlatformToolset": "v143"' <<< "$properties" || fail "Expected effective v143 toolset: $name"
-    grep -Eq '"WindowsTargetPlatformVersion": "[0-9][^"]*"' <<< "$properties" || fail "Windows SDK is missing: $name"
-    grep -Eq '"VCToolsVersion": "14\.[0-9][^"]*"' <<< "$properties" || fail "MSVC tools are missing: $name"
+    grep -Eq '"PlatformToolset": "v143"' <<<"$properties" || fail "Expected effective v143 toolset: $name"
+    grep -Eq '"WindowsTargetPlatformVersion": "[0-9][^"]*"' <<<"$properties" || fail "Windows SDK is missing: $name"
+    grep -Eq '"VCToolsVersion": "14\.[0-9][^"]*"' <<<"$properties" || fail "MSVC tools are missing: $name"
     stage "Rebuild $name"
     # Keep literal quotes so MSBuild does not split RTSL's comma into two targets.
     native "$MSBUILD" everything.sln "-target:\"$target:Rebuild\"" "-property:Configuration=Release;Platform=$SOLUTION_PLATFORM;PlatformToolset=v143" -maxCpuCount:1 -nodeReuse:false -verbosity:minimal || return $?
@@ -179,7 +179,7 @@ main() {
     [[ ! -e "$directory" && ! -L "$directory" ]] || fail "Existing $directory directory: inspect and remove it manually first."
   done
   local branch directory SOURCE_ROOT GAME_ROOT
-  for branch in gm/ez2 gm/mapbase gm/maplabs gm/rtsl gm/source-sdk-2013-sp; do
+  for branch in gm/ez2 gm/mapbase gm/maplabs gm/rtbr gm/rtsl gm/source-sdk-2013-sp; do
     git show-ref --verify --quiet "refs/heads/$branch" || fail "Missing local branch: $branch"
   done
   local vswhere='/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe' installation
@@ -192,7 +192,7 @@ main() {
   [[ -f "$MSBUILD" && -f "$DEVENV" ]] || fail 'MSBuild.exe or devenv.com is missing.'
   local registry kits
   registry=$(native reg.exe query 'HKLM\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\10.0\Projects\{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}' /v DefaultProjectExtension) || fail 'Apply fix-vpc-regkey.reg first.'
-  grep -Eq 'REG_SZ[[:space:]]+vcproj[[:space:]]*$' <<< "$registry" || fail 'Apply fix-vpc-regkey.reg first.'
+  grep -Eq 'REG_SZ[[:space:]]+vcproj[[:space:]]*$' <<<"$registry" || fail 'Apply fix-vpc-regkey.reg first.'
   compgen -G "$installation/MSBuild/Microsoft/VC/*/Platforms/Win32/PlatformToolsets/v143/Toolset.props" >/dev/null || fail 'Install MSVC v143 x86 tools.'
   kits=$(native reg.exe query 'HKLM\SOFTWARE\Microsoft\Windows Kits\Installed Roots' /v KitsRoot10 | sed -n 's/.*REG_SZ[[:space:]]*//p' | tr -d '\r') || fail 'Windows SDK registry entry is missing.'
   [[ -n "$kits" ]] || fail 'Windows SDK registry entry is missing.'
@@ -202,34 +202,34 @@ main() {
   mkdir -p "$log_dir"
   LOG="$log_dir/$(date +%Y%m%d-%H%M%S)-$$.log"
   # Strip our ANSI colors only from the log; preserve terminal output.
-  exec > >(tee -i >(sed -u $'s/\033\\[[0-9;]*m//g' >> "$LOG")) 2>&1
+  exec > >(tee -i >(sed -u $'s/\033\\[[0-9;]*m//g' >>"$LOG")) 2>&1
   local -a games
-  for BRANCH in gm/ez2 gm/mapbase gm/maplabs gm/rtsl gm/source-sdk-2013-sp; do
+  for BRANCH in gm/ez2 gm/mapbase gm/maplabs gm/rtbr gm/rtsl gm/source-sdk-2013-sp; do
     stage checkout
     assert_clean
     git switch --no-overwrite-ignore "$BRANCH"
     OWN_SP=1
     case "$BRANCH" in
-      gm/ez2)
-        SOURCE_ROOT="$ROOT/sp/src"
-        GAME_ROOT="$ROOT/sp/game"
-        games=(/ez2)
-        ;;
-      gm/mapbase)
-        SOURCE_ROOT="$ROOT/sp/src"
-        GAME_ROOT="$ROOT/sp/game"
-        games=(/hl2 /episodic)
-        ;;
-      gm/source-sdk-2013-sp)
-        SOURCE_ROOT="$ROOT/src"
-        GAME_ROOT="$ROOT/game"
-        games=(/hl2 /episodic)
-        ;;
-      *)
-        SOURCE_ROOT="$ROOT/sp/src"
-        GAME_ROOT="$ROOT/sp/game"
-        games=(/episodic)
-        ;;
+    gm/ez2)
+      SOURCE_ROOT="$ROOT/sp/src"
+      GAME_ROOT="$ROOT/sp/game"
+      games=(/ez2)
+      ;;
+    gm/mapbase)
+      SOURCE_ROOT="$ROOT/sp/src"
+      GAME_ROOT="$ROOT/sp/game"
+      games=(/hl2 /episodic)
+      ;;
+    gm/source-sdk-2013-sp)
+      SOURCE_ROOT="$ROOT/src"
+      GAME_ROOT="$ROOT/game"
+      games=(/hl2 /episodic)
+      ;;
+    *)
+      SOURCE_ROOT="$ROOT/sp/src"
+      GAME_ROOT="$ROOT/sp/game"
+      games=(/episodic)
+      ;;
     esac
     cd "$SOURCE_ROOT"
     stage VPC
@@ -238,13 +238,13 @@ main() {
     stage upgrade
     # Visual Studio can emit either UTF-8 or CP949, depending on its environment.
     local upgrade_result=0
-    native "$DEVENV" everything.sln /upgrade > "$LOG.upgrade" 2>&1 || upgrade_result=$?
+    native "$DEVENV" everything.sln /upgrade >"$LOG.upgrade" 2>&1 || upgrade_result=$?
     if iconv -f UTF-8 -t UTF-8 "$LOG.upgrade" >/dev/null 2>&1; then
       cat "$LOG.upgrade"
     else
       iconv -f CP949 -t UTF-8 "$LOG.upgrade"
     fi
-    (( upgrade_result == 0 )) || fail "Visual Studio upgrade failed: $upgrade_result"
+    ((upgrade_result == 0)) || fail "Visual Studio upgrade failed: $upgrade_result"
     if grep -Fq 'Release|x86' everything.sln; then
       SOLUTION_PLATFORM=x86
     elif grep -Fq 'Release|Win32' everything.sln; then
@@ -253,30 +253,38 @@ main() {
       fail 'Release/x86 or Release/Win32 solution configuration is missing.'
     fi
     case "$BRANCH" in
-      gm/ez2) build_variant 'Entropy Zero 2' ;;
-      gm/mapbase) build_variant HL2; build_variant Episodic ;;
-      gm/maplabs) build_variant Episodic ;;
-      gm/rtsl) build_variant 'Episodic, RTSL' ;;
-      gm/source-sdk-2013-sp) build_variant HL2; build_variant Episodic ;;
+    gm/ez2) build_variant 'Entropy Zero 2' ;;
+    gm/mapbase)
+      build_variant HL2
+      build_variant Episodic
+      ;;
+    gm/maplabs) build_variant Episodic ;;
+    gm/rtbr) build_variant Episodic ;;
+    gm/rtsl) build_variant 'Episodic, RTSL' ;;
+    gm/source-sdk-2013-sp)
+      build_variant HL2
+      build_variant Episodic
+      ;;
     esac
     stage copy
     case "$BRANCH" in
-      gm/ez2) copy_variant mod_ez2 /e/GunMaster/ez2/bin ;;
-      gm/mapbase)
-        local dll
-        for dll in client.dll server.dll game_shader_dx9.dll; do
-          check_dll "$GAME_ROOT/mod_hl2/bin/$dll"
-          check_dll "$GAME_ROOT/mod_episodic/bin/$dll"
-        done
-        copy_variant mod_hl2 /e/GunMaster/mapbase/hl2/bin
-        copy_variant mod_episodic /e/GunMaster/mapbase/episodic/bin
-        ;;
-      gm/maplabs) copy_variant mod_episodic /e/GunMaster/maplabs/bin ;;
-      gm/rtsl) copy_variant mod_episodic /e/GunMaster/rtsl/bin ;;
-      gm/source-sdk-2013-sp)
-        copy_variant mod_hl2 /e/GunMaster/source-sdk-2013-sp/hl2/bin
-        copy_variant mod_episodic /e/GunMaster/source-sdk-2013-sp/episodic/bin
-        ;;
+    gm/ez2) copy_variant mod_ez2 /e/GunMaster/ez2/bin ;;
+    gm/mapbase)
+      local dll
+      for dll in client.dll server.dll game_shader_dx9.dll; do
+        check_dll "$GAME_ROOT/mod_hl2/bin/$dll"
+        check_dll "$GAME_ROOT/mod_episodic/bin/$dll"
+      done
+      copy_variant mod_hl2 /e/GunMaster/mapbase/hl2/bin
+      copy_variant mod_episodic /e/GunMaster/mapbase/episodic/bin
+      ;;
+    gm/maplabs) copy_variant mod_episodic /e/GunMaster/maplabs/bin ;;
+    gm/rtbr) copy_variant mod_episodic /e/GunMaster/rtbr/bin ;;
+    gm/rtsl) copy_variant mod_episodic /e/GunMaster/rtsl/bin ;;
+    gm/source-sdk-2013-sp)
+      copy_variant mod_hl2 /e/GunMaster/source-sdk-2013-sp/hl2/bin
+      copy_variant mod_episodic /e/GunMaster/source-sdk-2013-sp/episodic/bin
+      ;;
     esac
     stage cleanup
     cd "$ROOT"

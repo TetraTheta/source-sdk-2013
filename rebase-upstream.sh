@@ -20,8 +20,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 run_rebase() {
   local index gbranch upstream
-  local -a GMBRANCHES=(gm/ez2 gm/mapbase gm/maplabs gm/rtsl gm/source-sdk-2013-sp)
-  local -a UPSTREAMS=(upstream/ez2 upstream/mapbase upstream/maplabs upstream/maplabs upstream/source-sdk-2013-sp)
+  local -a GMBRANCHES=(gm/ez2 gm/mapbase gm/maplabs gm/rtbr gm/rtsl gm/source-sdk-2013-sp)
+  local -a UPSTREAMS=(upstream/ez2 upstream/mapbase upstream/maplabs upstream/rtbr upstream/maplabs upstream/source-sdk-2013-sp)
 
   for index in "${!GMBRANCHES[@]}"; do
     gbranch="${GMBRANCHES[$index]}"
