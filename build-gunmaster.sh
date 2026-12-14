@@ -107,10 +107,14 @@ check_dll() {
 }
 
 build_variant() {
-  local variant=$1 name target project properties
+  local variant=$1 shader_variant=${2:-$1} name target project properties
   for name in Client Server Shaders; do
     [[ "$BRANCH" != gm/ez2 || "$name" != Shaders ]] || continue
-    name="$name ($variant)"
+    if [[ "$name" == Shaders ]]; then
+      name="$name ($shader_variant)"
+    else
+      name="$name ($variant)"
+    fi
     # MSBuild replaces solution project name punctuation with underscores.
     target=$(printf '%s' "$name" | sed 's/[%$@;.()\x27]/_/g')
     grep -Fq "= \"$name\", " everything.sln || fail "Project not found: $name"
@@ -127,6 +131,46 @@ build_variant() {
     # Keep literal quotes so MSBuild does not split RTSL's comma into two targets.
     native "$MSBUILD" everything.sln "-target:\"$target:Rebuild\"" "-property:Configuration=Release;Platform=$SOLUTION_PLATFORM;PlatformToolset=v143" -maxCpuCount:1 -nodeReuse:false -verbosity:minimal || return $?
   done
+}
+
+restore_solution_configurations() {
+  local solution=everything.sln temporary=everything.sln.gunmaster guid project_guids
+  if grep -Eq '^[[:space:]]*Release\|x86[[:space:]]*=' "$solution" ||
+    grep -Eq '^[[:space:]]*Release\|Win32[[:space:]]*=' "$solution"; then
+    return 0
+  fi
+  [[ -s "$solution" ]] || fail 'Visual Studio upgrade removed everything.sln.'
+  project_guids=$(sed -nE 's/^Project\("[^"]+"\) = "[^"]+", "[^"]+", "(\{[[:xdigit:]-]+\})"$/\1/p' "$solution") || return $?
+  [[ -n "$project_guids" ]] || fail 'VPC generated no projects in everything.sln.'
+  if grep -Fxq 'Global' "$solution"; then
+    sed '/^Global$/,$d' "$solution" > "$temporary" || return $?
+  else
+    cp -- "$solution" "$temporary" || return $?
+  fi
+  {
+    cat <<'EOF'
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x86 = Debug|x86
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+EOF
+    while IFS= read -r guid; do
+      printf '\t\t%s.Debug|x86.ActiveCfg = Debug|Win32\n' "$guid"
+      printf '\t\t%s.Debug|x86.Build.0 = Debug|Win32\n' "$guid"
+      printf '\t\t%s.Release|x86.ActiveCfg = Release|Win32\n' "$guid"
+      printf '\t\t%s.Release|x86.Build.0 = Release|Win32\n' "$guid"
+    done <<< "$project_guids"
+    cat <<'EOF'
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
+EOF
+  } >> "$temporary" || return $?
+  mv -- "$temporary" "$solution" || return $?
 }
 
 copy_variant() {
@@ -223,7 +267,7 @@ main() {
   LOG="$log_dir/$(date +%Y%m%d-%H%M%S)-$$.log"
   # Strip our ANSI colors only from the log; preserve terminal output.
   exec > >(tee -i >(sed -u $'s/\033\\[[0-9;]*m//g' >>"$LOG")) 2>&1
-  local -a games
+  local -a vpc_args
   for BRANCH in "${branches[@]}"; do
     stage checkout
     assert_clean
@@ -233,27 +277,32 @@ main() {
     gm/ez2)
       SOURCE_ROOT="$ROOT/sp/src"
       GAME_ROOT="$ROOT/sp/game"
-      games=(/ez2)
+      vpc_args=(/ez2)
       ;;
     gm/mapbase)
       SOURCE_ROOT="$ROOT/sp/src"
       GAME_ROOT="$ROOT/sp/game"
-      games=(/hl2 /episodic)
+      vpc_args=(/hl2 /episodic)
       ;;
     gm/source-sdk-2013-sp)
       SOURCE_ROOT="$ROOT/src"
       GAME_ROOT="$ROOT/game"
-      games=(/hl2 /episodic)
+      vpc_args=(/hl2 /episodic)
+      ;;
+    gm/rtbr)
+      SOURCE_ROOT="$ROOT/sp/src"
+      GAME_ROOT="$ROOT/sp/game"
+      vpc_args=(/rtbr)
       ;;
     *)
       SOURCE_ROOT="$ROOT/sp/src"
       GAME_ROOT="$ROOT/sp/game"
-      games=(/episodic)
+      vpc_args=(/episodic)
       ;;
     esac
     cd "$SOURCE_ROOT"
     stage VPC
-    native ./devtools/bin/vpc.exe "${games[@]}" +everything /mksln everything.sln
+    native ./devtools/bin/vpc.exe "${vpc_args[@]}" +everything /mksln everything.sln
     [[ -s everything.sln ]] || fail 'VPC did not generate everything.sln.'
     stage upgrade
     # Visual Studio can emit either UTF-8 or CP949, depending on its environment.
@@ -265,9 +314,10 @@ main() {
       iconv -f CP949 -t UTF-8 "$LOG.upgrade"
     fi
     ((upgrade_result == 0)) || fail "Visual Studio upgrade failed: $upgrade_result"
-    if grep -Fq 'Release|x86' everything.sln; then
+    restore_solution_configurations
+    if grep -Eq '^[[:space:]]*Release\|x86[[:space:]]*=' everything.sln; then
       SOLUTION_PLATFORM=x86
-    elif grep -Fq 'Release|Win32' everything.sln; then
+    elif grep -Eq '^[[:space:]]*Release\|Win32[[:space:]]*=' everything.sln; then
       SOLUTION_PLATFORM=Win32
     else
       fail 'Release/x86 or Release/Win32 solution configuration is missing.'
@@ -279,7 +329,7 @@ main() {
       build_variant Episodic
       ;;
     gm/maplabs) build_variant Episodic ;;
-    gm/rtbr) build_variant Episodic ;;
+    gm/rtbr) build_variant 'RTBR Release' RTBR ;;
     gm/rtsl) build_variant 'Episodic, RTSL' ;;
     gm/source-sdk-2013-sp)
       build_variant HL2
@@ -299,7 +349,7 @@ main() {
       copy_variant mod_episodic /e/GunMaster/mapbase/episodic/bin
       ;;
     gm/maplabs) copy_variant mod_episodic /e/GunMaster/maplabs/bin ;;
-    gm/rtbr) copy_variant mod_episodic /e/GunMaster/rtbr/bin ;;
+    gm/rtbr) copy_variant raisingthebarredux /e/GunMaster/rtbr/bin ;;
     gm/rtsl) copy_variant mod_episodic /e/GunMaster/rtsl/bin ;;
     gm/source-sdk-2013-sp)
       copy_variant mod_hl2 /e/GunMaster/source-sdk-2013-sp/hl2/bin
