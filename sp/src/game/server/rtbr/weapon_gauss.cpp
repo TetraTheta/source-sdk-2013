@@ -701,7 +701,7 @@ bool CWeaponGauss::ShouldDrawWaterImpacts(const trace_t &shot_trace)
 		data.m_fFlags = 0;
 		data.m_vOrigin = waterTrace.endpos;
 		data.m_vNormal = waterTrace.plane.normal;
-		data.m_flScale = random->RandomFloat(2.0, 4.0f); // Lolmen : ����������� ������ ������/����� ���
+		data.m_flScale = random->RandomFloat(2.0, 4.0f); // Lolmen : (uninterpretable comment removed)
 
 		// See if we hit slime
 		if (FBitSet(waterTrace.contents, CONTENTS_SLIME))

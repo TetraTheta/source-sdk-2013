@@ -1,4 +1,4 @@
-﻿//========= Copyright Iridium Incorporated, All rights reserved. ============//
+//========= Copyright Iridium Incorporated, All rights reserved. ============//
 // Made by Iridium77
 // Cremator AI
 //========================================================================//

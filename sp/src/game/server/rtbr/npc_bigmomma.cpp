@@ -1,4 +1,4 @@
-//========= Copyright © 2022, Raising the Bar Redux, All rights reserved. ============//
+//========= Copyright (c) 2022, Raising the Bar Redux, All rights reserved. ============//
 // NPC: Big Momma
 // Creator: Iridium
 //

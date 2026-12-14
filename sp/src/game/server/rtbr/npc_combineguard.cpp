@@ -1,4 +1,4 @@
-//========= Copyright © LOLOLOL, All rights reserved. ============//
+//========= Copyright (c) LOLOLOL, All rights reserved. ============//
 //
 // Purpose: A big heavily-armored monstrosity who works for the combine and carries the combine 
 // equivalent to the BFG.
