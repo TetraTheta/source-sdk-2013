@@ -162,12 +162,32 @@ main() {
   COPIED=''
   LOG=''
   BRANCH=preflight
-  stage preflight
   ROOT=$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)
   cd "$ROOT"
   trap finish EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
+  local -a all_branches=(gm/ez2 gm/mapbase gm/maplabs gm/rtbr gm/rtsl gm/source-sdk-2013-sp)
+  local -a branches=()
+  local requested
+  if (($# == 0)); then
+    branches=("${all_branches[@]}")
+  else
+    for requested in "$@"; do
+      case "$requested" in
+      ez2|mapbase|maplabs|rtbr|rtsl|source-sdk-2013-sp)
+        requested="gm/$requested"
+        ;;
+      esac
+      case "$requested" in
+      gm/ez2|gm/mapbase|gm/maplabs|gm/rtbr|gm/rtsl|gm/source-sdk-2013-sp)
+        branches+=("$requested")
+        ;;
+      *) fail "Unknown branch: $requested (use a branch name such as rtbr or gm/rtbr)." ;;
+      esac
+    done
+  fi
+  stage preflight
   [[ $(uname -s) == MINGW* ]] || fail 'Run this script with Git Bash on Windows.'
   command -v iconv >/dev/null || fail 'iconv is missing.'
   LOCK_DIR="$(git rev-parse --absolute-git-dir)/gunmaster-build.lock"
@@ -179,7 +199,7 @@ main() {
     [[ ! -e "$directory" && ! -L "$directory" ]] || fail "Existing $directory directory: inspect and remove it manually first."
   done
   local branch directory SOURCE_ROOT GAME_ROOT
-  for branch in gm/ez2 gm/mapbase gm/maplabs gm/rtbr gm/rtsl gm/source-sdk-2013-sp; do
+  for branch in "${branches[@]}"; do
     git show-ref --verify --quiet "refs/heads/$branch" || fail "Missing local branch: $branch"
   done
   local vswhere='/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe' installation
@@ -204,7 +224,7 @@ main() {
   # Strip our ANSI colors only from the log; preserve terminal output.
   exec > >(tee -i >(sed -u $'s/\033\\[[0-9;]*m//g' >>"$LOG")) 2>&1
   local -a games
-  for BRANCH in gm/ez2 gm/mapbase gm/maplabs gm/rtbr gm/rtsl gm/source-sdk-2013-sp; do
+  for BRANCH in "${branches[@]}"; do
     stage checkout
     assert_clean
     git switch --no-overwrite-ignore "$BRANCH"
