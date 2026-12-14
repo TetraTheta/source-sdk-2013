@@ -45,7 +45,8 @@ public:
 	int m_iShotsFired;
 
 	virtual const Vector& GetBulletSpread(void) {
-		static const Vector cone = VECTOR_CONE_3DEGREES;
+		//static const Vector cone = VECTOR_CONE_3DEGREES;
+		static const Vector cone = VECTOR_CONE_1DEGREES;
 		return cone;
 	}
 
@@ -159,9 +160,14 @@ float CWeaponAKM::GetFireRate( void )
 //-----------------------------------------------------------------------------
 void CWeaponAKM::AddViewKick( void )
 {
+	/*
 	#define	EASY_DAMPEN			0.5f
 	#define	MAX_VERTICAL_KICK	2.0f	//Degrees
 	#define	SLIDE_LIMIT			4.0f	//Seconds
+	*/
+	#define	EASY_DAMPEN			0.5f
+	#define	MAX_VERTICAL_KICK	1.0f	//Degrees
+	#define	SLIDE_LIMIT			1.0f	//Seconds
 	
 	//Get the view kick
 	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );

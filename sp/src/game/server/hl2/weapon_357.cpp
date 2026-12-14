@@ -64,6 +64,12 @@ public:
 	virtual const Vector& GetBulletSpread( void )
 	{
 		static Vector cone = VECTOR_CONE_15DEGREES;
+		static Vector PlayerCone = VECTOR_CONE_1DEGREES;
+		if ( GetOwner() && GetOwner()->IsPlayer() )
+		{
+			return PlayerCone;
+		}
+
 		if (!GetOwner() || !GetOwner()->IsNPC())
 			return cone;
 

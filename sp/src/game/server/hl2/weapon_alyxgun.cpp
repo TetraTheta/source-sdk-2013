@@ -182,9 +182,14 @@ void CWeaponAlyxGun::Equip(CBaseCombatCharacter *pOwner)
 //-----------------------------------------------------------------------------
 void CWeaponAlyxGun::AddViewKick(void)
 {
-#define	EASY_DAMPEN			0.5f
-#define	MAX_VERTICAL_KICK	1.0f	//Degrees
-#define	SLIDE_LIMIT			2.0f	//Seconds
+	/*
+	#define	EASY_DAMPEN			0.5f
+	#define	MAX_VERTICAL_KICK	1.0f	//Degrees
+	#define	SLIDE_LIMIT			2.0f	//Seconds
+	*/
+	#define	EASY_DAMPEN			0.5f
+	#define	MAX_VERTICAL_KICK	1.0f	//Degrees
+	#define	SLIDE_LIMIT			1.0f	//Seconds
 
 	//Get the view kick
 	CBasePlayer *pPlayer = ToBasePlayer(GetOwner());

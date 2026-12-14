@@ -179,9 +179,14 @@ float CWeaponHMG::GetBurstSpeed( void )
 //-----------------------------------------------------------------------------
 void CWeaponHMG::AddViewKick( void )
 {
-#define	EASY_DAMPEN			0.5f
-#define	MAX_VERTICAL_KICK	8.0f	//Degrees
-#define	SLIDE_LIMIT			5.0f	//Seconds
+	/*
+	#define	EASY_DAMPEN			0.5f
+	#define	MAX_VERTICAL_KICK	8.0f	//Degrees
+	#define	SLIDE_LIMIT			5.0f	//Seconds
+	*/
+	#define	EASY_DAMPEN			0.5f
+	#define	MAX_VERTICAL_KICK	1.0f	//Degrees
+	#define	SLIDE_LIMIT			1.0f	//Seconds
 
 	//Get the view kick
 	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
@@ -288,12 +293,15 @@ bool CWeaponHMG::Holster( CBaseCombatWeapon *pSwitchingTo )
 
 const Vector& CWeaponHMG::GetBulletSpread( void ){
 	static Vector cone;
+	/*
 	if (!m_iBurstSize){
 		cone = VECTOR_CONE_4DEGREES;
 	}
 	else {
 		cone = VECTOR_CONE_10DEGREES;
 	}
+	*/
+	cone = VECTOR_CONE_1DEGREES;
 	return cone;
 }
 

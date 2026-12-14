@@ -37,6 +37,7 @@ public:
 	{
 		static Vector cone;
 		
+		/*
 		if( GetOwner() && GetOwner()->IsPlayer() )
 		{
 			cone = ( m_bZoomed ) ? VECTOR_CONE_1DEGREES : VECTOR_CONE_3DEGREES;
@@ -45,6 +46,8 @@ public:
 		{
 			cone = VECTOR_CONE_8DEGREES;
 		}
+		*/
+		cone = VECTOR_CONE_1DEGREES;
 		
 		return cone;
 	}

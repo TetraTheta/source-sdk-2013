@@ -90,11 +90,19 @@ public:
 	CNetworkVar(bool, m_bIsScoped);
 
 	virtual const Vector& GetBulletSpread(void) {
-		static const Vector cone = VECTOR_CONE_3DEGREES;
+		//static const Vector cone = VECTOR_CONE_3DEGREES;
+		static const Vector cone = VECTOR_CONE_1DEGREES;
+		static const Vector coneScoped = VECTOR_CONE_PRECALCULATED;
+		/*
 		static Vector coneScoped;
 		if (m_bIsScoped)
 			coneScoped = GetWeaponInaccuracy();
 		return m_bIsScoped ? coneScoped : cone;
+		*/
+		if (m_bIsScoped)
+			return coneScoped;
+
+		return cone;
 	}
 
 	DECLARE_ACTTABLE();
@@ -318,6 +326,7 @@ void CWeaponOICW::AddViewKick(void)
 	float	MAX_VERTICAL_KICK;
 	float	SLIDE_LIMIT;
 
+	/*
 	if (m_bIsScoped) {
 		EASY_DAMPEN = 0.5f;
 		MAX_VERTICAL_KICK = 0.1f;	//Degrees
@@ -328,6 +337,10 @@ void CWeaponOICW::AddViewKick(void)
 		MAX_VERTICAL_KICK = 1.0f;	//Degrees
 		SLIDE_LIMIT = 2.0f;	//Seconds
 	}
+	*/
+	EASY_DAMPEN = 0.5f;
+	MAX_VERTICAL_KICK = 0.1f;	//Degrees
+	SLIDE_LIMIT = 0.2f;	//Seconds
 
 	//Get the view kick
 	CBasePlayer *pPlayer = ToBasePlayer(GetOwner());
