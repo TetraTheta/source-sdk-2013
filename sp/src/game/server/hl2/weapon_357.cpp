@@ -257,7 +257,8 @@ int Get357ActtableCount()
 CWeapon357::CWeapon357( void )
 {
 	m_bReloadsSingly	= false;
-	m_bFiresUnderwater	= false;
+	// m_bFiresUnderwater	= false;
+	m_bFiresUnderwater = true;
 
 #ifdef MAPBASE
 	m_fMinRange1		= 24;

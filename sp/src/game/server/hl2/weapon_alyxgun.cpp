@@ -151,7 +151,8 @@ CWeaponAlyxGun::CWeaponAlyxGun()
 {
 	m_fMinRange1 = 1;
 	m_fMaxRange1 = 5000;
-	m_bAltFiresUnderwater = m_bFiresUnderwater = false;
+	//m_bAltFiresUnderwater = m_bFiresUnderwater = false;
+	m_bAltFiresUnderwater = m_bFiresUnderwater = true;
 	m_flTooCloseTimer = TOOCLOSETIMER_OFF;
 
 #ifdef HL2_EPISODIC

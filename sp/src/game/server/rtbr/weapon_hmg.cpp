@@ -142,7 +142,8 @@ IMPLEMENT_ACTTABLE(CWeaponHMG);
 
 CWeaponHMG::CWeaponHMG() {
 	m_fMinRange1 = 0; m_fMaxRange1 = 2000;
-	m_bAltFiresUnderwater = m_bFiresUnderwater = false;
+	//m_bAltFiresUnderwater = m_bFiresUnderwater = false;
+	m_bAltFiresUnderwater = m_bFiresUnderwater = true;
 	m_flLastShot = 0;
 	m_iBurstSize = 0;
 }

@@ -72,7 +72,7 @@ CWeaponGauss::CWeaponGauss(void)
 	m_bCharging = false;
 	m_bChargeIndicated = false;
 	m_bReloadsSingly = false;
-	m_bFiresUnderwater = false;
+	m_bFiresUnderwater = true;
 	m_bSuitCharging = false;
 	m_bStartedCharging = false;
 	m_hCharger = NULL;

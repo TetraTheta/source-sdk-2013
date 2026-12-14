@@ -273,7 +273,8 @@ bool CWeaponOICW::Holster(CBaseCombatWeapon *pSwitchingTo)
 //-----------------------------------------------------------------------------
 CWeaponOICW::CWeaponOICW() {
 	m_fMinRange1 = 0; m_fMaxRange1 = 2000;
-	m_bAltFiresUnderwater = m_bFiresUnderwater = false;
+	//m_bAltFiresUnderwater = m_bFiresUnderwater = false;
+	m_bAltFiresUnderwater = m_bFiresUnderwater = true;
 	m_bInSecondaryReload = false;
 	m_bSecondaryReloadHintDisplayed = false;
 }

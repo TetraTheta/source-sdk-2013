@@ -142,7 +142,8 @@ bool CWeaponAKM::Holster(CBaseCombatWeapon *pSwitchingTo)
 
 CWeaponAKM::CWeaponAKM() {
 	m_fMinRange1 = 0; m_fMaxRange1 = 2000;
-	m_bAltFiresUnderwater = m_bFiresUnderwater = false;
+	//m_bAltFiresUnderwater = m_bFiresUnderwater = false;
+	m_bAltFiresUnderwater = m_bFiresUnderwater = true;
 }
 
 float CWeaponAKM::GetFireRate( void )
